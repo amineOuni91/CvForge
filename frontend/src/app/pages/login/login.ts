@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, viewChild } from '@angular/core';
 import { formatDate } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -41,7 +41,7 @@ import { PasswordInput } from '../../ui/password-input';
 
         <button
           type="submit"
-          [disabled]="form.invalid || submitting()"
+          [disabled]="submitting()"
           class="w-full rounded bg-slate-800 py-2 text-white disabled:opacity-50"
         >
           {{ 'auth.login.submit' | t }}
@@ -68,6 +68,7 @@ export class Login {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
+  private readonly passwordInput = viewChild.required(PasswordInput);
   readonly submitting = signal(false);
   readonly error = signal<string | null>(null);
   // values substituted in the attemptsLeft / lockedOut messages
@@ -79,7 +80,11 @@ export class Login {
   });
 
   async submit(): Promise<void> {
-    if (this.form.invalid) return;
+    this.passwordInput().sync();
+    if (this.form.invalid) {
+      this.error.set('auth.error.missingFields');
+      return;
+    }
     this.submitting.set(true);
     this.error.set(null);
     try {

@@ -66,8 +66,18 @@ if (app.Environment.IsDevelopment())
 }
 
 // Published app: the Angular build sits in wwwroot (see publish.ps1); in development the Angular dev server serves it
+// index.html must never be cached: after a republish it points to new hashed bundles, and a cached copy
+// loads deleted chunks (lazy routes then fail to load — seen as a "technical error" right after login)
+var spaFiles = new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        if (ctx.File.Name.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
+            ctx.Context.Response.Headers.CacheControl = "no-cache";
+    },
+};
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(spaFiles);
 app.UseCors(FrontendCorsPolicy);
 app.UseAuthentication();
 app.UseAuthorization();
@@ -108,7 +118,7 @@ using (var scope = app.Services.CreateScope())
 }
 
 // Angular routes (/editor/3…) reloaded in the browser get index.html; files and /api addresses stay 404
-app.MapFallbackToFile("{**path:nonfile:regex(^(?!api/).*$)}", "index.html");
+app.MapFallbackToFile("{**path:nonfile:regex(^(?!api/).*$)}", "index.html", spaFiles);
 
 // Desktop shortcut ("OpenBrowser": true in appsettings.Production.json): opens the browser once the app listens.
 // Already running → port taken: open the browser on the running copy and stop this one.

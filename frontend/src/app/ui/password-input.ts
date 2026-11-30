@@ -1,4 +1,4 @@
-import { Component, computed, forwardRef, input, signal } from '@angular/core';
+import { Component, ElementRef, computed, forwardRef, input, signal, viewChild } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 @Component({
@@ -7,6 +7,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
   template: `
     <div class="relative">
       <input
+        #native
         [type]="visible() ? 'text' : 'password'"
         [placeholder]="placeholder()"
         [value]="value"
@@ -56,6 +57,7 @@ export class PasswordInput implements ControlValueAccessor {
   );
 
   readonly visible = signal(false);
+  private readonly native = viewChild.required<ElementRef<HTMLInputElement>>('native');
   value = '';
 
   private onChange: (value: string) => void = () => {};
@@ -76,5 +78,15 @@ export class PasswordInput implements ControlValueAccessor {
   onInput(event: Event): void {
     this.value = (event.target as HTMLInputElement).value;
     this.onChange(this.value);
+  }
+
+  // Browser autofill of a password field may never reach (input): Chrome/Edge hide the value
+  // from JS until a user gesture. Call this on submit to pick up what is actually in the field.
+  sync(): void {
+    const v = this.native().nativeElement.value;
+    if (v !== this.value) {
+      this.value = v;
+      this.onChange(v);
+    }
   }
 }
