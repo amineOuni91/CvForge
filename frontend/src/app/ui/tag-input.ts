@@ -6,7 +6,9 @@ import { FormsModule } from '@angular/forms';
   selector: 'app-tag-input',
   imports: [FormsModule, CdkDropList, CdkDrag],
   template: `
-    <div cdkDropList cdkDropListOrientation="horizontal" (cdkDropListDropped)="onDrop($event)"
+    <!-- "mixed", not "horizontal": tags wrap onto several rows, and horizontal sorting assumes a single row
+         (wrong drop index — the dragged tag lands elsewhere or another tag moves) -->
+    <div cdkDropList cdkDropListOrientation="mixed" (cdkDropListDropped)="onDrop($event)"
          class="flex flex-wrap gap-1.5 rounded border border-slate-300 p-1.5 dark:border-slate-600">
       @for (tag of values(); track $index) {
         @if (editingIndex() === $index) {
